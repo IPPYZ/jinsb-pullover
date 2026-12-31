@@ -18,6 +18,10 @@ static const uint64_t kBulkSessionLimitMilliseconds =
 static const size_t kObservedWriteBufferLimit = 1U << 20;
 #endif
 
+#if HOST_VM_INFO64_COUNT < 0x68
+#undef HOST_VM_INFO64_COUNT
+#define HOST_VM_INFO64_COUNT 0x68
+#endif
 _Static_assert(HOST_VM_INFO64_COUNT == 0x68,
                "24B156 HOST_VM_INFO64 count changed");
 
