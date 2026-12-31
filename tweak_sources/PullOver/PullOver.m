@@ -81,11 +81,25 @@ static IMP orig_MutableSettings_setDeactivationReasons = NULL;
 static void hook_MutableSettings_setDeactivationReasons(id self, SEL _cmd, NSUInteger reasons) {
     NSString *bid = [POPassthroughWindow activeBundleID];
     if (bid.length && reasons != 0) {
-        id disp = [self respondsToSelector:@selector(displayIdentity)] ? [self performSelector:@selector(displayIdentity)] : nil;
-        (void)disp;
+        if (orig_MutableSettings_setDeactivationReasons) {
+            ((void (*)(id, SEL, NSUInteger))orig_MutableSettings_setDeactivationReasons)(self, _cmd, 0);
+        }
+        return;
     }
     if (orig_MutableSettings_setDeactivationReasons) {
         ((void (*)(id, SEL, NSUInteger))orig_MutableSettings_setDeactivationReasons)(self, _cmd, reasons);
+    }
+}
+
+static IMP orig_FBSceneLayerManager_setLayers = NULL;
+static void hook_FBSceneLayerManager_setLayers(id self, SEL _cmd, id layers) {
+    if (orig_FBSceneLayerManager_setLayers) {
+        ((void (*)(id, SEL, id))orig_FBSceneLayerManager_setLayers)(self, _cmd, layers);
+    }
+    if ([POPassthroughWindow activeBundleID].length) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [[PODrawerView sharedInstance] rebuildSceneLayers];
+        });
     }
 }
 
@@ -119,6 +133,12 @@ static void po_ctor(int argc, char **argv, char **envp) {
         if (mutSettingsCls) {
             MSHookMessageEx(mutSettingsCls, @selector(setDeactivationReasons:),
                             (IMP)hook_MutableSettings_setDeactivationReasons, &orig_MutableSettings_setDeactivationReasons);
+        }
+
+        Class layerMgrCls = NSClassFromString(@"FBSceneLayerManager");
+        if (layerMgrCls) {
+            MSHookMessageEx(layerMgrCls, @selector(_setLayers:),
+                            (IMP)hook_FBSceneLayerManager_setLayers, &orig_FBSceneLayerManager_setLayers);
         }
 
         if ([[[NSBundle mainBundle] bundleIdentifier] isEqualToString:@"com.apple.springboard"]) {

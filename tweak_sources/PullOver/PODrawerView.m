@@ -438,14 +438,43 @@ static NSString *const kPODrawerHeightKey = @"po.drawerHeight";
             strongSelf.sceneHostView = host;
             [strongSelf.contentContainer addSubview:host];
             [strongSelf _layoutSceneHost];
+            [strongSelf rebuildSceneLayers];
             strongSelf.statusLabel.hidden = YES;
             host.hidden = strongSelf.showingPicker;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(250 * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
+                FBScene *s2 = [POSceneHelper getFBScene:sid];
+                [POSceneHelper setSceneForeground:s2 foreground:YES];
+                [strongSelf rebuildSceneLayers];
+                [strongSelf _layoutSceneHost];
+            });
         } else {
             strongSelf.statusLabel.text = @"Scene host view unavailable.";
         }
     });
     _waitTimer = timer;
     dispatch_resume(timer);
+}
+
+- (void)rebuildSceneLayers {
+    if (!_sceneHostView || !_hostedSceneID.length) return;
+    FBScene *scene = [POSceneHelper getFBScene:_hostedSceneID];
+    if (!scene || ![scene respondsToSelector:@selector(layerManager)]) return;
+    id layerManager = [scene layerManager];
+    NSArray *layers = [layerManager respondsToSelector:@selector(layers)] ? [layerManager layers] : nil;
+    if (!layers.count) return;
+    if (![_sceneHostView respondsToSelector:@selector(_createHostViewForLayer:)]) return;
+
+    for (UIView *sub in [_sceneHostView.subviews copy]) {
+        [sub removeFromSuperview];
+    }
+    for (id layer in layers) {
+        UIView *hostView = [(id)_sceneHostView _createHostViewForLayer:layer];
+        if (!hostView) continue;
+        hostView.frame = _sceneHostView.bounds;
+        hostView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        [_sceneHostView addSubview:hostView];
+    }
+    [self _layoutSceneHost];
 }
 
 - (void)closeHostedApp {
