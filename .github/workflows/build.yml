@@ -1,0 +1,72 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Compile PullOver Tweak for jinsb
+        run: |
+          zsh tools/add_tweak.sh tweak_sources/PullOver PullOver
+
+      - name: Build jinsb (arm64e unsigned)
+        run: |
+          python3 tools/make_source.py source --inline jinsb/default_source.json >/dev/null
+          xcodebuild \
+            -project jinsb.xcodeproj \
+            -scheme jinsb \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            ARCHS=arm64e \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package jinsb-pullover.ipa
+        run: |
+          rm -rf Payload jinsb-pullover.ipa
+          mkdir -p Payload
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          echo "Packaging: $APP_PATH"
+          cp -R "$APP_PATH" Payload/
+          zip -qry jinsb-pullover.ipa Payload
+          ls -lh jinsb-pullover.ipa
+
+      - name: Upload jinsb-pullover.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jinsb-pullover-ipa
+          path: jinsb-pullover.ipa
+
+      - name: Publish Test Pre-Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.0-pullover"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" jinsb-pullover.ipa --clobber
+          else
+            gh release create "$TAG" jinsb-pullover.ipa \
+              --prerelease \
+              --title "jinsb + PullOver (iOS 27.0 - 27.2.1 Test)" \
+              --notes "jinsb with rebuilt PullOver multitasking drawer tweak for iOS 27.0 - 27.2.1 (arm64e). Sign with a tool that preserves arm64e."
+          fi

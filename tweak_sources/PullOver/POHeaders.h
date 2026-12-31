@@ -1,0 +1,65 @@
+#import <UIKit/UIKit.h>
+#import <Foundation/Foundation.h>
+#import <objc/runtime.h>
+#import <mach/mach.h>
+#import <signal.h>
+#import "substrate.h"
+
+#define PO_LOG(fmt, ...) NSLog(@"[PullOver] " fmt, ##__VA_ARGS__)
+
+static inline id po_getIvar(id obj, const char *name) {
+    if (!obj || !name) return nil;
+    Ivar ivar = class_getInstanceVariable(object_getClass(obj), name);
+    if (!ivar) return nil;
+    return object_getIvar(obj, ivar);
+}
+
+@interface SBApplication : NSObject
+- (NSString *)bundleIdentifier;
+- (NSString *)displayName;
+- (id)processState;
+- (BOOL)isInternalApplication;
+- (BOOL)isSystemApplication;
+@end
+
+@interface SBApplicationController : NSObject
++ (instancetype)sharedInstance;
+- (SBApplication *)applicationWithBundleIdentifier:(NSString *)bundleID;
+- (NSArray<SBApplication *> *)allApplications;
+@end
+
+@interface SpringBoard : UIApplication
+- (void)launchApplicationWithIdentifier:(NSString *)identifier suspended:(BOOL)suspended;
+- (NSInteger)activeInterfaceOrientation;
+@end
+
+@interface FBScene : NSObject
+- (NSString *)identifier;
+- (id)layerManager;
+- (id)settings;
+- (void)updateSettingsWithBlock:(void (^)(id settings))block;
+@end
+
+@interface RBSTarget : NSObject
++ (instancetype)targetWithPid:(pid_t)pid;
+@end
+
+@interface RBSLegacyAttribute : NSObject
++ (instancetype)attributeWithReason:(NSUInteger)reason flags:(NSUInteger)flags;
+@end
+
+@interface RBSAssertion : NSObject
+- (instancetype)initWithExplanation:(NSString *)explanation target:(id)target attributes:(NSArray *)attributes;
+- (BOOL)acquireWithError:(NSError **)error;
+- (void)invalidate;
+@end
+
+#ifndef BKSProcessAssertionReasonBackgroundUI
+#define BKSProcessAssertionReasonBackgroundUI 10000
+#endif
+#ifndef BKSProcessAssertionPreventTaskSuspend
+#define BKSProcessAssertionPreventTaskSuspend (1 << 0)
+#define BKSProcessAssertionPreventTaskThrottleDown (1 << 1)
+#define BKSProcessAssertionWantsForegroundResourcePriority (1 << 2)
+#define BKSProcessAssertionPreventThrottleDownUI (1 << 3)
+#endif
