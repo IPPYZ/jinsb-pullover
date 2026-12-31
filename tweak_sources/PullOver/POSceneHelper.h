@@ -2,6 +2,7 @@
 
 @interface POSceneHelper : NSObject
 
++ (void)launchAppSuspended:(NSString *)bundleID;
 + (FBScene *)getFBScene:(NSString *)identifier;
 + (UIView *)createLayerHostView:(NSString *)identifier;
 + (void)setSceneForeground:(FBScene *)scene foreground:(BOOL)fg;

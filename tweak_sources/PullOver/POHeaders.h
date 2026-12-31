@@ -49,9 +49,21 @@ static inline id po_getIvar(id obj, const char *name) {
 - (UIView *)presentationView;
 - (void)setAppearanceStyle:(NSInteger)style;
 - (id)initWithScene:(id)scene;
+- (id)initWithScene:(id)scene debugDescription:(NSString *)desc;
+- (UIView *)_createHostViewForLayer:(id)layer;
+- (NSArray *)layers;
 - (void)setForeground:(BOOL)fg;
 - (void)setDeactivationReasons:(NSUInteger)reasons;
+- (void)updateSettings:(id)settings withTransitionContext:(id)ctx;
+- (void)updateSettings:(id)settings withTransitionContext:(id)ctx completion:(id)comp;
 - (id)scene;
+- (id)model;
+- (id)leafIconForIdentifier:(NSString *)bid;
+- (id)existingSceneHandleForSceneIdentity:(id)identity;
+- (id)identityForIdentifier:(NSString *)identifier;
+- (id)serviceWithDefaultShellEndpoint;
+- (void)openApplication:(NSString *)bundleID withOptions:(id)options completion:(id)completion;
+- (id)optionsWithDictionary:(NSDictionary *)dict;
 @end
 
 @interface RBSTarget : NSObject

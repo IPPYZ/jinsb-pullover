@@ -404,7 +404,7 @@ static NSString *const kPODrawerHeightKey = @"po.drawerHeight";
     _drawerOpen = YES;
     [self _layoutAllAnimated:YES];
 
-    [(SpringBoard *)[UIApplication sharedApplication] launchApplicationWithIdentifier:bundleID suspended:YES];
+    [POSceneHelper launchAppSuspended:bundleID];
 
     __weak typeof(self) weakSelf = self;
     __block int attempts = 0;
