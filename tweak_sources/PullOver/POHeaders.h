@@ -31,6 +31,7 @@ static inline id po_getIvar(id obj, const char *name) {
 @interface SpringBoard : UIApplication
 - (void)launchApplicationWithIdentifier:(NSString *)identifier suspended:(BOOL)suspended;
 - (NSInteger)activeInterfaceOrientation;
+- (id)windowSceneManager;
 @end
 
 @interface FBScene : NSObject
@@ -38,6 +39,19 @@ static inline id po_getIvar(id obj, const char *name) {
 - (id)layerManager;
 - (id)settings;
 - (void)updateSettingsWithBlock:(void (^)(id settings))block;
+- (id)uiPresentationManager;
+@end
+
+@interface POPrivateSelectors : NSObject
+- (id)createPresenterWithIdentifier:(NSString *)identifier priority:(NSInteger)priority;
+- (void)modifyPresentationContext:(void (^)(id ctx))block;
+- (void)activate;
+- (UIView *)presentationView;
+- (void)setAppearanceStyle:(NSInteger)style;
+- (id)initWithScene:(id)scene;
+- (void)setForeground:(BOOL)fg;
+- (void)setDeactivationReasons:(NSUInteger)reasons;
+- (id)scene;
 @end
 
 @interface RBSTarget : NSObject
