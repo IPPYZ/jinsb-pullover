@@ -47,6 +47,9 @@ static uint64_t ExtElapsedMicroseconds(uint64_t start) {
 // store into that buffer is observable from user space with no further kernel
 // write. The kernel rebuilds the buffer once the record is rearmed at session
 // end, so the probe lanes need no restore.
+#undef HOST_VM_INFO64_COUNT
+#define HOST_VM_INFO64_COUNT 0x68
+
 void KRWExtCalibrateStores(KRWContext *context, int flavor, unsigned count,
                            uint64_t dataAddress, NSData *frozen) {
     if (gStoresCalibrated ||
